@@ -1,7 +1,7 @@
 {
   "name": "ez-azfw-manager",
   "productName": "EZ AzFW Manager",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "private": true,
   "description": "Desktop app for managing Azure Firewalls, policies, rules and IP groups with a draft, review and commit workflow",
   "keywords": [
@@ -53,17 +53,17 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
-    "autoprefixer": "^10.6.2",
+    "autoprefixer": "^10.7.0",
     "electron": "45.4.1",
     "electron-builder": "^26.18.0",
-    "oxfmt": "^0.79.0",
-    "oxlint": "^1.94.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "png2icons": "^2.0.1",
     "postcss": "^8.5.33",
     "tailwindcss": "^3.4.19",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   },
   "dependencies": {
     "@azure/arm-network": "^39.1.0",
@@ -75,7 +75,7 @@
     "@azure/msal-node": "^7.1.2",
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
-    "lucide-react": "^1.73.0",
+    "lucide-react": "^1.78.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }
