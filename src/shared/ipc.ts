@@ -12,6 +12,7 @@ import type {
   PolicyView,
   RuleCollectionGroup,
   RuleLookups,
+  WebCategoryLookup,
   SnapshotStorageAccountInfo,
   SnapshotStorageConfig,
   SnapshotStorageSetup,
@@ -71,6 +72,7 @@ export const IPC = {
   createGroup: 'candidate:createGroup',
   importRulesCsv: 'candidate:importRulesCsv',
   getRuleLookups: 'rules:lookups',
+  lookupWebCategory: 'rules:webCategory',
   refresh: 'app:refresh',
   getCandidateStatus: 'candidate:status',
   revert: 'candidate:revert',
@@ -186,6 +188,11 @@ export interface AzNetApi {
     subscriptionId: string,
     location: string,
   ): Promise<RuleLookups>;
+  /** Asks Azure which web categories a URL or FQDN is in (the portal's Web Category Check). */
+  lookupWebCategory(
+    subscriptionId: string,
+    url: string,
+  ): Promise<WebCategoryLookup>;
   /** Clears cached Azure data so the following reads are fresh. */
   refresh(): Promise<void>;
   /** Reverts the given groups, or the whole candidate when omitted. */

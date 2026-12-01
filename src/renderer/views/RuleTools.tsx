@@ -21,6 +21,7 @@ import {
 } from '../../shared/flow';
 import { collectionKindOf } from '../../shared/ruleDraft';
 import { useRuleLookups } from '../lookups';
+import { errorMessage } from '../components/Toast';
 import type {
   FirewallRule,
   PolicyView,
@@ -220,9 +221,12 @@ function HitLine({
  */
 export function FlowTester({
   layers,
+  subscriptionId,
   onOpenHit,
 }: {
   layers: PolicyLayer[];
+  /** Subscription the web category lookup is billed and authorised against. */
+  subscriptionId: string;
   onOpenHit: (hit: FlowHit) => void;
 }) {
   const [source, setSource] = useState('');
@@ -230,6 +234,12 @@ export function FlowTester({
   const [protocol, setProtocol] = useState<FlowProtocol>('TCP');
   const [port, setPort] = useState('443');
   const [categories, setCategories] = useState('');
+  const [lookup, setLookup] = useState<
+    | { state: 'idle' }
+    | { state: 'busy' }
+    | { state: 'done'; url: string; names: string[] }
+    | { state: 'error'; message: string }
+  >({ state: 'idle' });
 
   const sourceOk = isIpv4(source.trim());
   const dest = destination
@@ -242,6 +252,21 @@ export function FlowTester({
     protocol === 'ICMP' ||
     (Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535);
   const ready = sourceOk && destOk && portOk;
+  const canLookUp = destOk && !isIpv4(dest) && !!subscriptionId;
+  const lookUpCategory = async () => {
+    setLookup({ state: 'busy' });
+    try {
+      const found = await window.api.lookupWebCategory(
+        subscriptionId,
+        destination,
+      );
+      const names = found.categories.map((c) => c.name);
+      setCategories(names.join(', '));
+      setLookup({ state: 'done', url: found.url, names });
+    } catch (err) {
+      setLookup({ state: 'error', message: errorMessage(err) });
+    }
+  };
   const { ipGroupMembers, lookups, known, loading } = useRuleLookups();
   const categoryOptions = useMemo<PickerOption[]>(
     () =>
@@ -335,7 +360,22 @@ export function FlowTester({
       </div>
 
       <div className="mt-3">
-        <span className="label">Destination web categories (optional)</span>
+        <div className="flex items-end justify-between gap-3">
+          <span className="label">Destination web categories (optional)</span>
+          <button
+            type="button"
+            className="btn-outline mb-1"
+            disabled={!canLookUp || lookup.state === 'busy'}
+            title={
+              canLookUp
+                ? 'Ask Azure which categories this destination is in, like Web Category Check in the portal'
+                : 'Enter a host name as the destination to look up its category'
+            }
+            onClick={() => void lookUpCategory()}
+          >
+            {lookup.state === 'busy' ? 'Looking up…' : 'Look up from Azure'}
+          </button>
+        </div>
         <TokenPicker
           value={categories}
           onChange={setCategories}
@@ -355,9 +395,13 @@ export function FlowTester({
           }
         />
         <p className="mt-1 text-xs text-fg-faint">
-          Azure can't look up a site's category from here. Find it with Web
-          Category Check in the portal (Firewall Policy → Settings), then pick
-          it so web category rules can be matched instead of showing as unsure.
+          {lookup.state === 'done'
+            ? lookup.names.length
+              ? `Azure puts ${lookup.url} in: ${lookup.names.join(', ')}.`
+              : `Azure has no category for ${lookup.url}.`
+            : lookup.state === 'error'
+              ? `Couldn't look up the category: ${lookup.message} The lookup needs Microsoft.Network/azureWebCategories/* on the subscription.`
+              : "Look up the destination to fill this in, as Web Category Check does in the portal, or pick a category yourself. Without one, web category rules show as unsure."}
         </p>
       </div>
 
