@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,6 +21,7 @@ import {
 } from '../../shared/flow';
 import { collectionKindOf } from '../../shared/ruleDraft';
 import { useRuleLookups } from '../lookups';
+import { errorMessage } from '../components/Toast';
 import type {
   FirewallRule,
   PolicyView,
@@ -220,9 +221,12 @@ function HitLine({
  */
 export function FlowTester({
   layers,
+  subscriptionId,
   onOpenHit,
 }: {
   layers: PolicyLayer[];
+  /** Subscription the web category lookup is billed and authorised against. */
+  subscriptionId: string;
   onOpenHit: (hit: FlowHit) => void;
 }) {
   const [source, setSource] = useState('');
@@ -230,6 +234,12 @@ export function FlowTester({
   const [protocol, setProtocol] = useState<FlowProtocol>('TCP');
   const [port, setPort] = useState('443');
   const [categories, setCategories] = useState('');
+  const [lookup, setLookup] = useState<
+    | { state: 'idle' }
+    | { state: 'busy' }
+    | { state: 'done'; url: string; names: string[] }
+    | { state: 'error'; message: string }
+  >({ state: 'idle' });
 
   const sourceOk = isIpv4(source.trim());
   const dest = destination
@@ -242,6 +252,44 @@ export function FlowTester({
     protocol === 'ICMP' ||
     (Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535);
   const ready = sourceOk && destOk && portOk;
+  const canLookUp = destOk && !isIpv4(dest) && !!subscriptionId;
+  const target = destination.trim();
+  // Only the latest request may update the screen, and only categories Azure filled in are
+  // cleared when the destination changes, never ones the user picked.
+  const requestId = useRef(0);
+  const filled = useRef('');
+  const clearFilled = () =>
+    setCategories((cur) => (cur === filled.current ? '' : cur));
+  const lookUpCategory = useCallback(async () => {
+    const id = ++requestId.current;
+    clearFilled();
+    setLookup({ state: 'busy' });
+    try {
+      const found = await window.api.lookupWebCategory(subscriptionId, target);
+      if (id !== requestId.current) return;
+      const names = found.categories.map((c) => c.name);
+      filled.current = names.join(', ');
+      setCategories(filled.current);
+      setLookup({ state: 'done', url: found.url, names });
+    } catch (err) {
+      if (id !== requestId.current) return;
+      setLookup({ state: 'error', message: errorMessage(err) });
+    }
+  }, [subscriptionId, target]);
+
+  // Look the destination up as soon as it's a complete host name, once typing pauses.
+  useEffect(() => {
+    if (!canLookUp) {
+      setLookup({ state: 'idle' });
+      clearFilled();
+      return;
+    }
+    const timer = setTimeout(() => void lookUpCategory(), 600);
+    return () => {
+      clearTimeout(timer);
+      requestId.current++;
+    };
+  }, [canLookUp, lookUpCategory]);
   const { ipGroupMembers, lookups, known, loading } = useRuleLookups();
   const categoryOptions = useMemo<PickerOption[]>(
     () =>
@@ -355,9 +403,15 @@ export function FlowTester({
           }
         />
         <p className="mt-1 text-xs text-fg-faint">
-          Azure can't look up a site's category from here. Find it with Web
-          Category Check in the portal (Firewall Policy → Settings), then pick
-          it so web category rules can be matched instead of showing as unsure.
+          {lookup.state === 'done'
+            ? lookup.names.length
+              ? `Azure puts ${lookup.url} in: ${lookup.names.join(', ')}.`
+              : `Azure has no category for ${lookup.url}.`
+            : lookup.state === 'error'
+              ? `Couldn't look up the category: ${lookup.message} The lookup needs Microsoft.Network/azureWebCategories/* on the subscription. Pick a category yourself, or edit the destination to try again.`
+              : lookup.state === 'busy'
+                ? 'Asking Azure which category this destination is in…'
+                : 'Enter a host name as the destination and Azure looks up its category, as Web Category Check does in the portal. You can also pick a category yourself. Without one, web category rules show as unsure.'}
         </p>
       </div>
 

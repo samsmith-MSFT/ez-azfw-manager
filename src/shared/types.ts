@@ -353,6 +353,12 @@ export interface IpGroupInfo {
   tags?: Record<string, string>;
 }
 
+/** Azure's category assignment for a URL or FQDN (what the portal's Web Category Check shows). */
+export interface WebCategoryLookup {
+  url: string;
+  categories: { name: string; group?: string }[];
+}
+
 /** Values the rule editor can pick from instead of typing, loaded from Azure. */
 export interface RuleLookups {
   ipGroups: IpGroupInfo[];

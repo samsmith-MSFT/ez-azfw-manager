@@ -32,6 +32,7 @@ export function FlowTesterPage({
       policies[0]?.id,
   );
   const [layers, setLayers] = useState<PolicyLayer[]>([]);
+  const [subscriptionId, setSubscriptionId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [parentNote, setParentNote] = useState('');
@@ -56,6 +57,7 @@ export function FlowTesterPage({
           parentError,
         } = await loadPolicyChain(policyId);
         if (cancelled) return;
+        setSubscriptionId(v.policy.subscriptionId);
         if (parentError)
           setParentNote(
             `Couldn't load the parent policy ${parentError.name} (${parentError.message}), so its rules aren't included.`,
@@ -175,6 +177,7 @@ export function FlowTesterPage({
                   <FlowTester
                     key={policyId}
                     layers={layers}
+                    subscriptionId={subscriptionId}
                     onOpenHit={(hit) => onOpenRule(policyId, hit)}
                   />
                 )

@@ -47,6 +47,8 @@ const api: AzNetApi = {
     call(IPC.importRulesCsv, policyId, csv, choices),
   getRuleLookups: (subscriptionId, location) =>
     call(IPC.getRuleLookups, subscriptionId, location),
+  lookupWebCategory: (subscriptionId, url) =>
+    call(IPC.lookupWebCategory, subscriptionId, url),
   refresh: () => call(IPC.refresh),
   getCandidateStatus: () => call(IPC.getCandidateStatus),
   revert: (groupIds) => call(IPC.revert, groupIds),

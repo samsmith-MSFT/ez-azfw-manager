@@ -39,6 +39,7 @@ import * as snapshotStorage from './snapshotStorage';
 import * as updater from './updater';
 import { candidate } from './candidate';
 import { clearLookupCache, getRuleLookups } from './lookups';
+import { lookupWebCategory } from './webCategory';
 import { loadState, updateState } from './store';
 import { isAppUrl } from './appProtocol';
 import { LogStreamSession } from './eventHub';
@@ -567,6 +568,9 @@ export function registerIpc(
         throw new Error('Invalid region.');
       return getRuleLookups(assertSubscription(subscriptionId), location);
     },
+  );
+  handle(IPC.lookupWebCategory, (_e, subscriptionId: unknown, url: unknown) =>
+    lookupWebCategory(assertSubscription(subscriptionId), url),
   );
   handle(IPC.revert, (_e, ids: unknown) => {
     if (ids === undefined) return candidate.revert();
