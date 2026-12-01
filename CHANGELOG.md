@@ -6,16 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-01
+
+### Added
+
+- The Flow tester now asks Azure which web categories a destination host name is in, as Web Category Check does in the portal, and fills them in automatically once you stop typing. You can still pick or change the categories yourself. The lookup needs `Microsoft.Network/azureWebCategories/*` on the subscription.
+
+## [1.7.0] - 2026-11-30
+
 ### Added
 
 - The main window now restores its normal size and position safely across display changes, and remembers manual zoom from the new **View** menu. Zoom shortcuts support 75–300%, stay aligned with the native title-bar controls, and no longer depend on the packaged Chromium menu.
 - The shell now reflows by CSS viewport tier: the title, page headers, draft tray and dialogs wrap at narrow widths, while navigation and Rules sidebars collapse to temporary overlays without overwriting saved preferences.
 - The Account menu now includes discoverable zoom controls and announces zoom changes. Muted and action text meets AA contrast, and the remaining small text and icon targets have been enlarged.
-- The Flow tester now asks Azure which web categories a destination host name is in, as Web Category Check does in the portal, and fills them in automatically once you stop typing. You can still pick or change the categories yourself. The lookup needs `Microsoft.Network/azureWebCategories/*` on the subscription.
 
 ### Changed
 
 - Updated Electron from 45.3.3 to 45.4.1 for upstream Chromium and Node.js security and memory-safety fixes. No change to features or behaviour.
+- Updated Autoprefixer to 10.7.0, Vitest to 5.1.1, Lucide React to 1.78.0, oxfmt to 0.80.0, and oxlint to 1.95.0.
 
 ### Fixed
 
@@ -182,7 +190,9 @@ Initial public release.
 - Encrypted, OS key store–backed token cache.
 - Portable, no-install executables for Windows (x64 and Arm64 `.exe`), macOS (zipped `.app`, arm64 and x64), and Linux (x64 AppImage).
 
-[Unreleased]: https://github.com/samsmith-MSFT/ez-azfw-manager/compare/v1.6.2...HEAD
+[Unreleased]: https://github.com/samsmith-MSFT/ez-azfw-manager/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/samsmith-MSFT/ez-azfw-manager/compare/v1.7.0...v1.7.1
+[1.7.0]: https://github.com/samsmith-MSFT/ez-azfw-manager/compare/v1.6.2...v1.7.0
 [1.6.2]: https://github.com/samsmith-MSFT/ez-azfw-manager/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/samsmith-MSFT/ez-azfw-manager/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/samsmith-MSFT/ez-azfw-manager/compare/v1.5.1...v1.6.0
