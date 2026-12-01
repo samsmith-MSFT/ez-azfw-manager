@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -253,20 +253,43 @@ export function FlowTester({
     (Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535);
   const ready = sourceOk && destOk && portOk;
   const canLookUp = destOk && !isIpv4(dest) && !!subscriptionId;
-  const lookUpCategory = async () => {
+  const target = destination.trim();
+  // Only the latest request may update the screen, and only categories Azure filled in are
+  // cleared when the destination changes, never ones the user picked.
+  const requestId = useRef(0);
+  const filled = useRef('');
+  const clearFilled = () =>
+    setCategories((cur) => (cur === filled.current ? '' : cur));
+  const lookUpCategory = useCallback(async () => {
+    const id = ++requestId.current;
+    clearFilled();
     setLookup({ state: 'busy' });
     try {
-      const found = await window.api.lookupWebCategory(
-        subscriptionId,
-        destination,
-      );
+      const found = await window.api.lookupWebCategory(subscriptionId, target);
+      if (id !== requestId.current) return;
       const names = found.categories.map((c) => c.name);
-      setCategories(names.join(', '));
+      filled.current = names.join(', ');
+      setCategories(filled.current);
       setLookup({ state: 'done', url: found.url, names });
     } catch (err) {
+      if (id !== requestId.current) return;
       setLookup({ state: 'error', message: errorMessage(err) });
     }
-  };
+  }, [subscriptionId, target]);
+
+  // Look the destination up as soon as it's a complete host name, once typing pauses.
+  useEffect(() => {
+    if (!canLookUp) {
+      setLookup({ state: 'idle' });
+      clearFilled();
+      return;
+    }
+    const timer = setTimeout(() => void lookUpCategory(), 600);
+    return () => {
+      clearTimeout(timer);
+      requestId.current++;
+    };
+  }, [canLookUp, lookUpCategory]);
   const { ipGroupMembers, lookups, known, loading } = useRuleLookups();
   const categoryOptions = useMemo<PickerOption[]>(
     () =>
@@ -360,22 +383,7 @@ export function FlowTester({
       </div>
 
       <div className="mt-3">
-        <div className="flex items-end justify-between gap-3">
-          <span className="label">Destination web categories (optional)</span>
-          <button
-            type="button"
-            className="btn-outline mb-1"
-            disabled={!canLookUp || lookup.state === 'busy'}
-            title={
-              canLookUp
-                ? 'Ask Azure which categories this destination is in, like Web Category Check in the portal'
-                : 'Enter a host name as the destination to look up its category'
-            }
-            onClick={() => void lookUpCategory()}
-          >
-            {lookup.state === 'busy' ? 'Looking up…' : 'Look up from Azure'}
-          </button>
-        </div>
+        <span className="label">Destination web categories (optional)</span>
         <TokenPicker
           value={categories}
           onChange={setCategories}
@@ -400,8 +408,10 @@ export function FlowTester({
               ? `Azure puts ${lookup.url} in: ${lookup.names.join(', ')}.`
               : `Azure has no category for ${lookup.url}.`
             : lookup.state === 'error'
-              ? `Couldn't look up the category: ${lookup.message} The lookup needs Microsoft.Network/azureWebCategories/* on the subscription.`
-              : "Look up the destination to fill this in, as Web Category Check does in the portal, or pick a category yourself. Without one, web category rules show as unsure."}
+              ? `Couldn't look up the category: ${lookup.message} The lookup needs Microsoft.Network/azureWebCategories/* on the subscription. Pick a category yourself, or edit the destination to try again.`
+              : lookup.state === 'busy'
+                ? 'Asking Azure which category this destination is in…'
+                : 'Enter a host name as the destination and Azure looks up its category, as Web Category Check does in the portal. You can also pick a category yourself. Without one, web category rules show as unsure.'}
         </p>
       </div>
 

@@ -569,10 +569,8 @@ export function registerIpc(
       return getRuleLookups(assertSubscription(subscriptionId), location);
     },
   );
-  handle(
-    IPC.lookupWebCategory,
-    (_e, subscriptionId: unknown, url: unknown) =>
-      lookupWebCategory(assertSubscription(subscriptionId), url),
+  handle(IPC.lookupWebCategory, (_e, subscriptionId: unknown, url: unknown) =>
+    lookupWebCategory(assertSubscription(subscriptionId), url),
   );
   handle(IPC.revert, (_e, ids: unknown) => {
     if (ids === undefined) return candidate.revert();

@@ -7,7 +7,9 @@ const { lookupWebCategory, normalizeLookupUrl } = await import('./webCategory');
 
 const SUB = '00000000-1111-2222-3333-444444444444';
 
-beforeEach(() => arm.armRequest.mockReset());
+beforeEach(() => {
+  arm.armRequest.mockReset();
+});
 
 describe('normalizeLookupUrl', () => {
   it('drops the scheme and whitespace', () => {
